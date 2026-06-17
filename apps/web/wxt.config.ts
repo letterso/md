@@ -41,7 +41,7 @@ export default defineConfig({
     ],
     web_accessible_resources: [
       {
-        resources: [`*.png`, `*.svg`, `injected.js`],
+        resources: [`*.png`, `*.svg`, `assets/*`, `chunks/*`, `injected.js`],
         matches: [`<all_urls>`],
       },
     ],
@@ -92,7 +92,7 @@ export default defineConfig({
       }),
       define: undefined,
       build: undefined,
-      base: `/`,
+      base: `./`,
     }
   },
 })
