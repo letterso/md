@@ -1,6 +1,7 @@
 import type * as vite from 'vite'
 import type * as wxt from 'wxt'
-import { writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { parseHTML } from 'linkedom'
 import { hash } from 'ohash'
@@ -11,6 +12,9 @@ import {
 
 type AddedViteConfig = ReturnType<Parameters<typeof addViteConfig>[1]>
 type AddedVitePlugins = NonNullable<NonNullable<AddedViteConfig>['plugins']>
+
+const MATHJAX_EXTENSION_SCRIPT_PATH = `static/libs/mathjax/tex-svg.js`
+const require = createRequire(import.meta.url)
 
 export default defineWxtModule({
   async setup(wxt) {
@@ -61,6 +65,9 @@ export default defineWxtModule({
         vueDevtoolsHack(wxt.config, () => wxt.server),
         wxt.config.command === `build`
           ? htmlScriptToLocal(wxt)
+          : undefined,
+        wxt.config.command === `build`
+          ? mathJaxToLocal(wxt)
           : undefined,
       ]),
     }))
@@ -221,6 +228,24 @@ export function htmlScriptToLocal(
         wxt.config.logger.debug(`\nhtmlScriptToLocal New HTML:\n${newHtml}`)
         return newHtml
       },
+    },
+  }
+}
+
+export function mathJaxToLocal(
+  wxt: wxt.Wxt,
+): vite.Plugin {
+  return {
+    name: `md:build-mathjax-local`,
+    apply: `build`,
+    async closeBundle() {
+      const sourceFile = require.resolve(`mathjax/es5/tex-svg.js`, {
+        paths: [wxt.config.root],
+      })
+      const outFile = path.resolve(wxt.config.outDir, MATHJAX_EXTENSION_SCRIPT_PATH)
+      await mkdir(path.dirname(outFile), { recursive: true })
+      await copyFile(sourceFile, outFile)
+      wxt.config.logger.debug(`Wrote local MathJax asset: ${outFile}`)
     },
   }
 }

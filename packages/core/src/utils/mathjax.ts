@@ -1,4 +1,5 @@
 const MATHJAX_SCRIPT_URL = `https://cdn-doocs.oss-cn-shenzhen.aliyuncs.com/npm/mathjax@3/es5/tex-svg.js`
+const MATHJAX_EXTENSION_SCRIPT_PATH = `static/libs/mathjax/tex-svg.js`
 const MATHJAX_SCRIPT_ID = `MathJax-script`
 
 export const MATHJAX_READY_EVENT = `md:mathjax-ready`
@@ -8,6 +9,19 @@ let readyEventDispatched = false
 
 export function isMathJaxReady(): boolean {
   return typeof window !== `undefined` && typeof window.MathJax?.tex2svg === `function`
+}
+
+function getExtensionRuntimeUrl(path: string): string | null {
+  const global = globalThis as typeof globalThis & {
+    browser?: { runtime?: { getURL?: (path: string) => string } }
+    chrome?: { runtime?: { getURL?: (path: string) => string } }
+  }
+  const runtime = global.chrome?.runtime ?? global.browser?.runtime
+  return typeof runtime?.getURL === `function` ? runtime.getURL(path) : null
+}
+
+function getMathJaxScriptUrl(): string {
+  return getExtensionRuntimeUrl(MATHJAX_EXTENSION_SCRIPT_PATH) ?? MATHJAX_SCRIPT_URL
 }
 
 function waitForMathJaxStartup(): Promise<void> {
@@ -24,7 +38,7 @@ function appendMathJaxScript(): HTMLScriptElement {
 
   const script = document.createElement(`script`)
   script.id = MATHJAX_SCRIPT_ID
-  script.src = MATHJAX_SCRIPT_URL
+  script.src = getMathJaxScriptUrl()
   document.head.appendChild(script)
   return script
 }
